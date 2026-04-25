@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="card">
+        
+        {% if not data or not data.questions %}
+        <!-- PHASE 1: CATEGORY & COMPLAINT INPUT -->
+        <h2>Describe Your Symptoms</h2>
+        <p>Please select a category and briefly describe your condition.</p>
+        
+        <form method="POST">
+            <div class="form-group">
+                <label for="main_category" style="font-weight: 600;">Primary Condition</label>
+                <select id="main_category" name="main_category" class="form-control" style="width: 100%; padding: 10px; margin-bottom: 15px; border-radius: 5px;" required>
+                    <option value="" disabled selected>-- Select Category --</option>
+                    <option value="General Discomfort">General Discomfort</option>
+                    <option value="Accident/Trauma">Accident / Trauma / Injury</option>
+                    <option value="Fever/Flu">Fever / Cold / Flu</option>
+                    <option value="Stomach/Digestion">Stomach / Digestion</option>
+                    <option value="Breathing Issue">Breathing Difficulty / Chest Pain</option>
+                    <option value="Skin Issue">Skin Issue / Rash / Allergy</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="complaint_text" style="font-weight: 600;">Description</label>
+                <textarea id="complaint_text" name="complaint_text" class="form-control" rows="4" placeholder="E.g., I fell down the stairs and my ankle is swollen..." style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px;"></textarea>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <button type="submit" class="btn-primary">Next</button>
+            </div>
+        </form>
+
+        {% else %}
+        <!-- PHASE 2: AI QUESTIONS -->
+        <h2>Assessment Questions</h2>
+        <div style="margin-bottom: 20px;">
+            <span class="badge" style="background: #e0f7fa; color: #006064; padding: 5px 10px; border-radius: 4px; display: inline-block;">Category: {{ data.category }}</span>
+            {% if data.is_ai %}
+                <span class="badge" style="background: #E3F2FD; color: #1565C0; padding: 5px 10px; border-radius: 4px; display: inline-block; margin-left: 10px; font-weight: bold; border: 1px solid #1565C0;">✨ AI Generated</span>
+            {% else %}
+                <span class="badge" style="background: #f5f5f5; color: #616161; padding: 5px 10px; border-radius: 4px; display: inline-block; margin-left: 10px; font-weight: bold; border: 1px solid #bdbdbd;">📋 Standard Assessment</span>
+            {% endif %}
+        </div>
+        
+        <form method="POST" style="margin-top: 20px;">
+            {% for q in data.questions %}
+            {% set q_loop = loop %}
+            <div class="form-group" style="margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px solid #eee;">
+                <label style="font-weight: 600; display: block; margin-bottom: 10px;">{{ q_loop.index }}. {{ q.question_text }}</label>
+                
+                <div class="options-group">
+                    {% for opt in q.options %}
+                    <div style="margin-bottom: 8px;">
+                        <input type="radio" 
+                               id="q{{ q_loop.index0 }}_opt{{ loop.index }}" 
+                               name="answer_{{ q_loop.index0 }}" 
+                               value="{{ opt }}" 
+                               onclick="toggleOther('other_container_{{ q_loop.index0 }}', false)" required>
+                        <label for="q{{ q_loop.index0 }}_opt{{ loop.index }}" style="font-weight: normal; cursor: pointer;">{{ opt }}</label>
+                    </div>
+                    {% endfor %}
+                    
+                    <!-- Always add 'Other' -->
+                    <div>
+                        <input type="radio" 
+                               id="q{{ q_loop.index0 }}_other" 
+                               name="answer_{{ q_loop.index0 }}" 
+                               value="Other" 
+                               onclick="toggleOther('other_container_{{ q_loop.index0 }}', true)">
+                        <label for="q{{ q_loop.index0 }}_other" style="font-weight: normal; cursor: pointer;">Other</label>
+                    </div>
+                </div>
+
+                <!-- Hidden Text Input -->
+                <div id="other_container_{{ q_loop.index0 }}" style="display: none; margin-top: 10px; padding-left: 20px;">
+                    <input type="text" name="other_{{ q_loop.index0 }}" placeholder="Please specify..." style="width: 100%;">
+                </div>
+            </div>
+            {% endfor %}
+
+            <div style="margin-top: 20px;">
+                <button type="submit" name="submit_answers" value="true" class="btn-primary">Submit Assessment</button>
+            </div>
+        </form>
+        {% endif %}
+
+    </div>
+</div>
+
+<script>
+    function toggleOther(containerId, show) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        
+        const input = container.querySelector('input');
+        if (show) {
+            container.style.display = 'block';
+            if(input) input.required = true;
+        } else {
+            container.style.display = 'none';
+            if(input) input.required = false;
+        }
+    }
+</script>
+{% endblock %}
